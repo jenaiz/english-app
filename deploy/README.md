@@ -1,11 +1,11 @@
 # Despliegue en producción (VPS de bukios en Hetzner)
 
-Fluently corre en el VPS de app de bukios, detrás del nginx compartido de bukios
-(`bukios-app-nginx-1`), igual que getzui.com.
+Fluently corre en el VPS de app de bukios, detrás de **edge-proxy** (repo `jenaiz/edge-proxy`,
+contenedor `edge-nginx`), el proxy que sirve el :80/:443 de todos los dominios del VPS.
 
 ```
- navegador ──HTTPS──▶ nginx bukios (prod.conf, red bukios-app_app)
-                         └─▶ fluently-web (nginx: SPA + proxy /api/)   ← única pieza en la red compartida
+ navegador ──HTTPS──▶ edge-nginx (edge-proxy, red edge)
+                         └─▶ fluently-web (nginx: SPA + proxy /api/)   ← única pieza en la red edge
                                 └─▶ fluently-api (Go :8080) ──▶ fluently-db (Postgres 16, volumen fluently_pgdata)
 ```
 
@@ -15,25 +15,20 @@ Fluently corre en el VPS de app de bukios, detrás del nginx compartido de bukio
 | Servidor | `deploy@bukios.com`, clave `~/.ssh/bukios_deploy` |
 | Directorio en el VPS | `/home/deploy/fluently` (`docker-compose.yml` + `.env`) |
 | Secretos | `.env` en el VPS, generado en el primer deploy (`DB_PASSWORD`, `JWT_SECRET`); no salen del servidor |
-| vhost nginx | `nginx/prod.conf` del repo bukios → `/opt/bukios/nginx/prod.conf`; copia de referencia en `deploy/nginx-fluently.conf` |
+| vhost nginx | [`deploy/nginx-site.conf`](nginx-site.conf); `deploy.sh` lo instala en edge-proxy en cada deploy (`add-site.sh fluently`) |
 | Certificado | Let's Encrypt `fluently.bukios.com` (DNS-01 con Hetzner, renovación automática con `certbot.timer`) |
 
 ## Primer despliegue (una sola vez)
 
 1. **DNS**: en Hetzner DNS, zona `bukios.com`, registro `A fluently` → IP pública del VPS de app (la misma que `bukios.com`).
-2. **Certificado** (en el VPS). Hay que emitirlo **antes** de recargar nginx: si el fichero del certificado no existe, nginx no arranca y se cae también bukios.com.
+2. **Certificado** (en el VPS). Hay que emitirlo **antes** del primer deploy: si falta, `add-site.sh` rechaza el vhost (los demás dominios no se ven afectados).
    ```bash
    sudo certbot certonly --authenticator dns-hetzner \
      --dns-hetzner-credentials /etc/letsencrypt/hetzner.ini \
      --dns-hetzner-propagation-seconds 60 \
      --cert-name fluently.bukios.com -d fluently.bukios.com
    ```
-3. **nginx**: commitear el bloque de Fluently en `nginx/prod.conf` del repo bukios, copiarlo a `/opt/bukios/nginx/prod.conf` y validar y recargar:
-   ```bash
-   docker exec bukios-app-nginx-1 nginx -t && docker exec bukios-app-nginx-1 nginx -s reload
-   ```
-   Mientras Fluently no esté desplegado, el dominio devuelve 502; bukios.com no se ve afectado.
-4. **Deploy** desde local: `./deploy/deploy.sh --minor` (la versión pasa de 0.0.0 a 0.1.0).
+3. **Deploy** desde local: `./deploy/deploy.sh --minor` (la versión pasa de 0.0.0 a 0.1.0). Levanta los contenedores e instala `deploy/nginx-site.conf` en edge-proxy, que lo valida con `nginx -t` antes de recargar. No hay que tocar el repo bukios.
 
 ## Despliegues normales
 
@@ -106,7 +101,7 @@ Logs: `ssh -i ~/.ssh/bukios_deploy deploy@bukios.com 'cd ~/fluently && docker co
 
 1. **DNS** del dominio nuevo hacia la IP del VPS. Si se quiere renovación DNS-01 como el resto, la zona tiene que estar en Hetzner DNS (la misma cuenta que `/etc/letsencrypt/hetzner.ini`).
 2. **Certificado**: `certbot certonly ... --cert-name <dominio> -d <dominio> -d www.<dominio>`.
-3. **nginx** (repo bukios `nginx/prod.conf` y `deploy/nginx-fluently.conf` aquí):
+3. **nginx** (`deploy/nginx-site.conf`; se publica en el siguiente deploy):
    - cambiar `server_name` y las rutas `ssl_certificate*`;
    - añadir el bloque de redirección de `www` al dominio raíz (ver el ejemplo de getzui.com);
    - dejar `fluently.bukios.com` con un `return 301 https://<dominio>$request_uri;` durante un tiempo.

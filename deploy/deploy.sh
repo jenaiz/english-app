@@ -101,6 +101,11 @@ fi"
 echo "🔁 Activating TAG=$version …"
 ssh_cmd "cd '$REMOTE_DIR' && sed -i 's/^TAG=.*/TAG=$version/' .env && docker compose up -d --remove-orphans && docker image prune -f > /dev/null"
 
+# --- Publish the vhost on edge-proxy (checks certs + nginx -t; on failure edge keeps
+#     the previous vhost and the other domains are untouched) ---
+echo "🌐 Publishing deploy/nginx-site.conf on edge-proxy …"
+ssh_cmd "/home/deploy/edge-proxy/scripts/add-site.sh '$(basename "$REMOTE_DIR")' -" < deploy/nginx-site.conf
+
 # --- 6) Validate /api/health reports the new version (retry while it boots) ---
 echo "🩺 Validating $HEALTH_URL reports version $version …"
 ok=0

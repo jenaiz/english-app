@@ -32,7 +32,7 @@ Contexto: [docs/levels/README.md](levels/README.md).
 
 - [ ] **Dominio propio antes de abrir al público.** Ahora está en `fluently.bukios.com`, que es temporal. Sigue la lista «Cambiar de dominio» de [deploy/README.md](../deploy/README.md):
   - DNS y certbot;
-  - el vhost en `nginx/prod.conf` del repo de bukios y `DOMAIN` en `deploy/deploy.sh`;
+  - el vhost en `deploy/nginx-site.conf` (lo publica deploy.sh en edge-proxy) y `DOMAIN` en `deploy/deploy.sh`;
   - los orígenes autorizados del cliente OAuth de Google;
   - la URL del flujo web en GA4.
 
