@@ -13,7 +13,7 @@ quiero hacer una aplicación de inglés
 
 
 
-- Implementar tipología de ejercicios:
+
 
 ```markdown
 [1. Contexto inicial / Audio]   --> Escuchar o leer un diálogo/texto corto real.
@@ -32,3 +32,5 @@ quiero hacer una aplicación de inglés
           ▼
 [7. Repaso y Consolidación]   --> Quiz de velocidad o SRS para cerrar la lección.
 ```
+
+- Implementar tipología de ejercicios:
