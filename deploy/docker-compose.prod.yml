@@ -1,13 +1,15 @@
 # Production compose for the bukios app VPS (~/fluently/docker-compose.yml).
 # deploy.sh copies this file to the server on every deploy.
 #
-# Only the web container (nginx + SPA) joins the bukios nginx network
-# (bukios-app_app), so the shared bukios nginx can proxy the public domain to
-# it. Backend and Postgres stay on this project's private network.
+# Only the web container (nginx + SPA) joins the `edge` network of edge-proxy
+# (jenaiz/edge-proxy), so edge-nginx can proxy the public domain to it. Its vhost
+# is deploy/nginx-site.conf. Backend and Postgres stay on this project's private
+# network.
 #
 # Service names matter on the shared network: Docker registers the service name
-# as a DNS alias there, and bukios already uses `frontend`, `django`, `nginx`
-# and zuri uses `web`. Hence `fluently-web`, never a generic name.
+# as a DNS alias there, and bukios already uses `frontend`, `django`,
+# `bukios-django`, `bukios-frontend` and zuri uses `web`. Hence `fluently-web`,
+# never a generic name.
 name: fluently
 
 services:
@@ -71,12 +73,12 @@ services:
         condition: service_healthy
     networks:
       - default
-      - bukios
+      - edge
 
 volumes:
   pgdata:
 
 networks:
-  bukios:
+  edge:
     external: true
-    name: bukios-app_app
+    name: edge
